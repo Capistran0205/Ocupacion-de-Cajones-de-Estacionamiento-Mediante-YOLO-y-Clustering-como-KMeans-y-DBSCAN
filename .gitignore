@@ -1,0 +1,35 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Datos: solo el dataset crudo (1.9 GB) queda fuera; data/interim y data/processed (~3 MB) sí se suben
+data/raw/
+*.zip
+
+# Pesos de modelos (se descargan solos)
+modelos/
+*.pt
+*.pth
+
+# Secretos y credenciales
+.env
+*.env
+kaggle.json
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Cachés y notebooks
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/

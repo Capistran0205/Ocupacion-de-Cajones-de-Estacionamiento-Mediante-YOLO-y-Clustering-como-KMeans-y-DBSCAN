@@ -1,0 +1,31 @@
+semilla: 42
+dataset: data/raw/archive (3)   # carpeta con train/ valid/ test/
+indice: data/interim/indice.parquet              # 
+muestra: data/interim/muestra.parquet            # Muestra de imágenes
+espacios: data/interim/espacios.parquet          # cajas de espacios anotados, una fila por espacio
+detecciones: data/interim/detecciones_s1280      # salida de YOLO, un parquet por lote (una carpeta por configuración)
+espacios_pred: data/interim/espacios_pred.parquet  # ocupación por espacio tras el filtro
+features: data/processed/features.parquet          # fase 4: una fila por imagen
+clusters: data/processed/clusters.parquet          # fase 5: etiquetas de las configuraciones elegidas
+resultados: resultados     # figuras y tablas
+muestra_n: 1500            # prototipo; subir después
+camaras:                   # número de espacios anotados -> nombre de cámara
+  28: cam_28
+  40: cam_40
+  100: cam_100
+# Cámaras fuera de las fases 3 a 5. cam_100 (vista cenital): ningún YOLO preentrenado en COCO
+# reconoce sus autos (F1 <= 0.08, ver resultados/fase3/comparativa_detectores). Limitación declarada.
+excluir_camaras: [cam_100]     # Por el costo computacional lo cual conlleva a ejecuciones largas de horas.
+yolo:                          # elegido con splits/comparar_detectores (F1 0.99 en cam_28 y cam_40)
+  modelo: modelos/yolo11s.pt   # se descarga ahí la primera vez; antes yolo11n.pt a 640 y conf 0.25
+  imgsz: 1280
+  conf: 0.10
+  clases: [2, 7]           # COCO: 2=car, 7=truck (3=moto, 5=bus si hicieran falta)
+  mosaico: 0               # 0 = imagen completa; n = además, rejilla n×n de recortes ampliados
+clustering:                # fase 5
+  kmeans_k: [2, 10]                  # barrido de k (incluidos ambos extremos)
+  dbscan_min_samples: [5, 10, 20]
+  dbscan_percentiles: [80, 85, 90, 95]   # eps = percentil de la k-distancia
+  pca_varianza: 0.95                 # variante en PCA con esa fracción de varianza
+  max_ruido_pct: 50                  # DBSCAN con más ruido no se elige como "mejor"
+  repeticiones: 3                    # para el tiempo mediano

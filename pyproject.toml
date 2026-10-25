@@ -1,0 +1,46 @@
+[project]
+name = "ocupacion-estacionamientos"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Diego Capistran Ortiz", email = "capistran5601@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "kaggle>=2.2.5",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.4",
+    "opencv-python-headless>=5.0.0.93",
+    "pandas>=3.1.0",
+    "pyarrow>=26.0.0",
+    "pyyaml>=6.0.3",
+    "scikit-learn>=1.9.1",
+    "torchvision>=0.29.1",
+    "tqdm>=4.70.1",
+    "ultralytics>=8.4.187",
+]
+
+[project.scripts]
+ocupacion-estacionamientos = "ocupacion_estacionamientos:main"
+
+[build-system]
+requires = ["uv_build>=0.11.28,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.4",
+    "pytest>=9.1.1",
+    "ruff>=0.17.2",
+]
