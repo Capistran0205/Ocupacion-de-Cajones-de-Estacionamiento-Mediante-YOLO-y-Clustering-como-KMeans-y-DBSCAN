@@ -1,0 +1,46 @@
+@startuml 03_0_comparar_detectores
+!include _estilo.puml
+title Fase 3.0 - Elegir detector (splits/comparar_detectores.py, opcional)
+
+start
+if (¿existe muestra.parquet?) then (no)
+  #F8B4B4:FileNotFoundError\nlanzar antes la Fase 2;
+  stop
+endif
+:Armar el conjunto de desarrollo\nimágenes con espacios anotados que NO están en la muestra\nincluye cam_100 porque usa el mapa camaras completo;
+:Asignar vista y tomar n imágenes por vista\npor defecto 30;
+if (¿alguna vista tiene menos de n imágenes?) then (sí)
+  #F8B4B4:ValueError en groupby.sample;
+  stop
+endif
+repeat
+  :Tomar la siguiente de las 11 configuraciones\nnano, small, medium, 640, 1280, mosaico, con y sin filtro de clases;
+  if (¿hay caché con las mismas rutas?) then (sí)
+    #CFE3FF:Reutilizar det_desarrollo/config.parquet;
+  else (no)
+    :Cargar YOLO y medir segundos por imagen;
+    if (¿faltan los pesos y no hay internet?) then (sí)
+      #F8B4B4:Falla la descarga de pesos;
+      stop
+    endif
+    #CFE3FF:Guardar caché en det_desarrollo;
+  endif
+  :validar_conteo por vista\nF1 de la clase ocupado;
+repeat while (¿quedan configuraciones?) is (sí) not (no)
+#CFE3FF:comparativa_detectores.csv y .png\ndet_desarrollo/detalle.csv;
+#FFF3B0:Elegir configuración\nno hay umbral automático;
+if (¿alguna configuración rinde bien en todas las vistas?) then (sí)
+  #FFF3B0:Copiarla a yolo: en default.yaml\ny cambiar la carpeta detecciones;
+  :Siguiente: Fase 3a;
+else (no)
+  if (¿rinde bien en algunas vistas?) then (sí)
+    #FFD8A8:Excluir la vista mala en excluir_camaras\ncaso real: cam_100 con F1 de 0.08 o menos y costo alto en CPU\nla muestra pasa de 1 500 a 947;
+    #FFF3B0:Copiar la mejor configuración a yolo: en default.yaml;
+    :Siguiente: Fase 3a;
+  else (ninguna)
+    #F8B4B4:El código no define este camino\nhabría que cambiar de modelo o ajustar YOLO;
+    detach
+  endif
+endif
+stop
+@enduml

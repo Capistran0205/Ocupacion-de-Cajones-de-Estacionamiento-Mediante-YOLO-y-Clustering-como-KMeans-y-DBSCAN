@@ -1,0 +1,51 @@
+@startuml 00_general
+!include _estilo.puml
+title Flujo general del proyecto, tal como está programado hoy\n(no hay retrocesos automáticos: todo regreso es manual)
+
+start
+#CFE3FF:Dataset PKLot en data/raw\n12 416 imágenes y JSON COCO;
+:**Fase 1** Auditoría\nauditoria.py;
+#CFE3FF:indice.parquet;
+
+repeat
+  :**Fase 2** Muestra y cámaras\nocupacion/data.py;
+  #CFE3FF:espacios.parquet y muestra.parquet\n1 500 imágenes: 434 cam_28, 513 cam_40, 553 cam_100;
+  #FFF3B0:Revisar camaras.png\n¿cada cámara quedó bien asignada?;
+repeat while (¿cámara mal asignada?) is (sí: corregir el mapa camaras\nen default.yaml y relanzar la Fase 2) not (no)
+
+repeat
+  repeat
+    if (¿correr la Fase 3.0?) then (sí)
+      :**Fase 3.0** Comparar 11 configuraciones de YOLO\nsobre imágenes fuera de la muestra;
+      #FFF3B0:Elegir configuración y copiarla a yolo: en default.yaml;
+    else (no, se usa la fijada en el config)
+    endif
+    if (¿alguna cámara es inviable\npor costo en CPU o por F1 bajo?) then (sí)
+      #FFD8A8:Agregarla a excluir_camaras\ncam_100: la muestra pasa de 1 500 a 947 imágenes;
+    else (no)
+    endif
+    :**Fase 3a** Detectar autos con YOLO\nsplits/deteccion.py;
+    #CFE3FF:detecciones_s1280/parte_*.parquet;
+    :**Fase 3b** Filtrar por cajas y validar\nestacionamiento/evaluacion.py;
+    #CFE3FF:espacios_pred.parquet (sin consumidor aguas abajo)\nvalidacion.csv y filtro.png;
+    #FFF3B0:¿El detector es suficiente?\nMAE, sesgo, r y F1 por cámara;
+  repeat while (¿detector insuficiente?) is (sí: cambiar yolo: y la carpeta detecciones\nen default.yaml, y volver a 3.0 o 3a) not (no)
+
+  repeat
+    :**Fase 4** Características por imagen\nestacionamiento/caracteristicas.py;
+    #CFE3FF:features.parquet\n947 filas, 24 características por fila;
+    #FFF3B0:Revisar histograma de ocup_rel;
+    :**Fase 5** K-Means vs DBSCAN\nestacionamiento/clustering.py;
+    #CFE3FF:clusters.parquet\ncomparativa_clustering.csv y resúmenes;
+    #FFF3B0:Interpretar resultados;
+  repeat while (¿cambiar características o parámetros?) is (sí: editar código o config\ny relanzar desde la Fase 4) not (no)
+repeat while (¿rehacer detección o excluir otra cámara?) is (sí: volver a la Fase 3) not (no)
+
+#FFD8A8:**Fase 6** Resultados y artículo\nNO está implementada\nsolo existe su título en el visor;
+:Visor de resultados\nvisor.py lee resultados/faseN y abre ventanas de matplotlib;
+stop
+note right
+  Cada fase es un proceso aparte.
+  Repetir una fase no invalida ni relanza las siguientes.
+end note
+@enduml

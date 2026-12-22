@@ -1,0 +1,45 @@
+@startuml 03a_deteccion
+!include _estilo.puml
+title Fase 3a - Detectar autos con YOLO (splits/deteccion.py)
+
+start
+:Cargar la muestra y quitar las cámaras de excluir_camaras\ncam_100: 1 500 imágenes pasan a 947;
+if (¿se pasó el argumento n?) then (sí)
+  #FFD8A8:Prueba de tiempo: solo las primeras n imágenes\nrepartidas entre cámaras\nla muestra queda parcial;
+endif
+:Leer los lotes ya guardados (procesadas)\nuna imagen sin autos también cuenta como procesada;
+:pendientes = rutas que no están en procesadas;
+if (¿hay pendientes?) then (no)
+  #FFD8A8:Imprimir Nada pendiente y terminar\nsi cambiaste modelo, imgsz o conf sin cambiar la carpeta\nse reutilizan detecciones viejas sin avisar;
+  stop
+endif
+if (¿existen los pesos en modelos/?) then (no)
+  if (¿hay internet?) then (no)
+    #F8B4B4:Falla la descarga de pesos;
+    stop
+  else (sí)
+    #CFE3FF:Descargar yolo11s.pt a modelos/;
+  endif
+endif
+:Cargar YOLO;
+repeat
+  :Tomar el siguiente lote de 16 imágenes;
+  :Leer las imágenes con OpenCV;
+  if (¿hay mosaico?) then (sí)
+    :Añadir recortes ampliados n por n;
+  endif
+  :Correr YOLO en CPU\nimgsz, conf y clases 2 y 7 del config;
+  if (¿imagen ilegible o interrupción con Ctrl+C?) then (sí)
+    #F8B4B4:Se pierde solo el lote en curso\nlos lotes anteriores quedan guardados\nrelanzar la fase continúa donde quedó;
+    stop
+  endif
+  if (¿hay mosaico y detecciones?) then (sí)
+    :Fusionar cajas con NMS;
+  endif
+  :Imagen sin detecciones: una fila con valores vacíos;
+  #CFE3FF:Guardar parte_NNNNN.parquet;
+repeat while (¿quedan lotes?) is (sí) not (no)
+:Imprimir imágenes procesadas, tiempo total y por imagen;
+:Siguiente: Fase 3b;
+stop
+@enduml

@@ -1,0 +1,51 @@
+@startuml 05_clustering
+!include _estilo.puml
+title Fase 5 - K-Means vs DBSCAN (estacionamiento/clustering.py)
+
+start
+if (¿existe features.parquet?) then (no)
+  #F8B4B4:FileNotFoundError\nlanzar antes la Fase 4;
+  stop
+endif
+:Leer las características y quitar excluir_camaras\n947 imágenes en 3 vistas;
+repeat
+  :Tomar la siguiente vista\ncam_28_v1, cam_28_v2 o cam_40;
+  repeat
+    :Tomar el siguiente conjunto\nA sin tiempo, B con hora, C con hora y día;
+    repeat
+      :Tomar el siguiente espacio\noriginal o PCA con 95 % de varianza;
+      :preparar: quitar columnas constantes de la vista\nescalar y aplicar PCA si toca;
+      :K-Means para k de 2 a 10\ntiempo mediano de 3 corridas y memoria en una aparte;
+      repeat
+        :Tomar min_samples 5, 10 o 20;
+        :Calcular k-distancias y eps\npercentiles 80, 85, 90 y 95 sin repetir;
+        :DBSCAN con cada eps;
+      repeat while (¿quedan min_samples?) is (sí) not (no)
+      if (¿DBSCAN encontró un k fuera de 2 a 10?) then (sí)
+        :K-Means extra con ese k;
+      else (no)
+        #FFD8A8:No se activa nunca\nDBSCAN encontró como máximo 9 clusters;
+      endif
+      :Calcular métricas de cada corrida;
+      if (¿la corrida tiene 2 o más clusters?) then (no)
+        #FFD8A8:Sin métricas internas\nsolo ARI y NMI;
+      endif
+    repeat while (¿quedan espacios?) is (sí) not (no)
+  repeat while (¿quedan conjuntos?) is (sí) not (no)
+repeat while (¿quedan vistas?) is (sí) not (no)
+:seleccionar: dejar corridas con 2 o más clusters y silhouette\nDBSCAN además con ruido de 50 % o menos;
+if (¿un algoritmo no tiene ninguna corrida válida\nen una vista, conjunto y espacio?) then (sí)
+  #FFD8A8:Esa fila desaparece de la selección\nfigura PCA: sin solución válida\nfigura ARI: barra en 0;
+endif
+:Mejor corrida de cada algoritmo por silhouette\nmás K-Means con el k del DBSCAN elegido;
+#CFE3FF:clusters.parquet y comparativa_clustering.csv\nresumen.csv y resumen_pca95.csv;
+#CFE3FF:kmeans_barrido.png, dbscan_kdistancias.png\ncomparacion_ari.png y pca_clusters.png;
+#FFF3B0:Interpretar resultados y limitaciones;
+if (¿los resultados sirven?) then (sí)
+  #FFD8A8:Siguiente: Fase 6 (no implementada);
+  stop
+else (no)
+  #FFF3B0:Volver a la Fase 4 para cambiar características\no a la Fase 3 para cambiar el detector o las cámaras;
+  detach
+endif
+@enduml

@@ -1,0 +1,29 @@
+@startuml 01_auditoria
+!include _estilo.puml
+title Fase 1 - Auditoría del dataset (exploracion_analisis_inicial_dataset/auditoria.py)
+
+start
+:Resolver la carpeta del dataset\nargumento de línea de comandos o dataset del config;
+:Buscar todos los .jpg con rglob;
+:Validar cada nombre con el patrón\nfecha_hora_jpg.rf.hash;
+if (¿hay nombres sin patrón?) then (sí)
+  #FFD8A8:Se listan y se descartan\nno entran al índice;
+endif
+if (¿quedó algún archivo válido?) then (no)
+  #F8B4B4:return sin escribir el índice\nla Fase 2 fallará con FileNotFoundError;
+  stop
+endif
+:Imprimir conteo por split;
+:Imprimir duplicados por instante y fuga entre splits\nsolo informativo: ninguna rama actúa sobre ellos;
+:Imprimir rango temporal, conteo por mes y por hora;
+:Medir tamaños en una muestra de 300 imágenes;
+:Contar los archivos que no son .jpg;
+if (¿pyarrow disponible?) then (sí)
+  #CFE3FF:Guardar data/interim/indice.parquet;
+else (no)
+  #FFD8A8:Guardar indice.csv\ncamino sin salida: la Fase 2 solo lee parquet;
+endif
+#FFF3B0:Revisar la salida impresa;
+:Siguiente: Fase 2;
+stop
+@enduml

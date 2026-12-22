@@ -1,0 +1,18 @@
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52514e
+skinparam ActivityBorderColor #52514e
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #52514e
+skinparam NoteBackgroundColor #F4F4F0
+skinparam NoteBorderColor #C3C2B7
+legend right
+  |= Color |= Significado |
+  |<#CFE3FF>| Archivo o dato que se guarda o se lee |
+  |<#FFF3B0>| Punto de control humano (no hay umbral en el código) |
+  |<#FFD8A8>| Aviso o rama alterna: el programa continúa |
+  |<#F8B4B4>| Excepción: el programa se detiene |
+  |<#FFFFFF>| Paso de código |
+endlegend

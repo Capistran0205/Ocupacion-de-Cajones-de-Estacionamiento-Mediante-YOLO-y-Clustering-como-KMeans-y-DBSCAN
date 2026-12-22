@@ -24,12 +24,18 @@ import pandas as pd
 from matplotlib.figure import Figure
 from sklearn.cluster import DBSCAN, KMeans
 from sklearn.decomposition import PCA
-from sklearn.metrics import (adjusted_rand_score, calinski_harabasz_score, davies_bouldin_score,
-                             normalized_mutual_info_score, silhouette_score)
+from sklearn.metrics import (
+    adjusted_rand_score,
+    calinski_harabasz_score,
+    davies_bouldin_score,
+    normalized_mutual_info_score,
+    silhouette_samples,
+    silhouette_score,
+)
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
-from ocupacion_estacionamientos.config import carpeta_fase, cargar_config
+from ocupacion_estacionamientos.config import cargar_config, carpeta_fase
 from ocupacion_estacionamientos.estacionamiento.caracteristicas import CONJUNTOS
 
 GRUPO = ["vista", "conjunto", "espacio", "algoritmo"]
@@ -291,6 +297,75 @@ def figura_pca(f: pd.DataFrame, sel: pd.DataFrame, clusters: pd.DataFrame, semil
     fig.savefig(salida, dpi=100)
 
 
+GANADORA, OTRA = SERIES[0], "#9c9b95"  # cuchilla de la k elegida / del resto de k
+
+
+def figura_silueta_kmeans(f: pd.DataFrame, df: pd.DataFrame, carpeta, semilla: int = 42,
+                          vistas=("cam_28_v1", "cam_40"), k_rango=(2, 10)) -> list:
+    """Diagrama de silueta (cuchillas) de K-Means para cada k de `k_rango`, una figura por vista.
+    Usa el conjunto de la configuración ganadora de la vista (máxima silhouette en el espacio original).
+    Cada barra horizontal es una imagen; dentro de cada cluster se ordenan de mayor a menor coeficiente.
+    La línea discontinua es la silhouette media, el criterio con que se eligió k. Devuelve las rutas."""
+    km = df[(df["algoritmo"] == "kmeans") & (df["espacio"] == "original")].copy()
+    km["k"] = km["param"].str.removeprefix("k=").astype(int)
+    km = km[km["k"].between(*k_rango)]
+    ks = list(range(k_rango[0], k_rango[1] + 1))
+    rutas = []
+    for v in vistas:
+        mejor = km[km["vista"] == v].loc[lambda d: d["silhouette"].idxmax()]
+        conj, k_gana = mejor["conjunto"], int(mejor["k"])
+        X = preparar(f[f["vista"] == v].reset_index(drop=True), CONJUNTOS[conj], None, semilla)
+        res = {k: (etq := ajustar_kmeans(X, k, semilla), silhouette_samples(X, etq)) for k in ks}
+        x_min = min(-0.1, min(s.min() for _, s in res.values()) - 0.05)
+        hueco = max(6, round(0.035 * len(X)))
+
+        cols = 3
+        filas = -(-len(ks) // cols)
+        fig = Figure(figsize=(13, 4.1 * filas))
+        ejes = fig.subplots(filas, cols, squeeze=False, sharex=True)
+        for ax, k in zip(ejes.flat, ks):
+            etq, s = res[k]
+            media = s.mean()
+            gana = k == k_gana
+            color = GANADORA if gana else OTRA
+            y = hueco
+            for cl in range(k):
+                v_cl = np.sort(s[etq == cl])[::-1]
+                ax.fill_betweenx(np.arange(y, y + len(v_cl)), 0, v_cl, color=color, linewidth=0)
+                ax.text(x_min + 0.02, y + len(v_cl) / 2, f"C{cl} ({len(v_cl)})", va="center",
+                        fontsize=6.5, color=TENUE)
+                y += len(v_cl) + hueco
+            ax.axvline(media, color=TINTA, linestyle="--", linewidth=1.2)
+            ax.axvline(0, color=EJE, linewidth=0.8)
+            ax.text(media, y, f" media {media:.2f}", va="bottom", ha="left", fontsize=8, color=TINTA)
+            ax.set_ylim(0, y + hueco * 2.2)
+            ax.set_xlim(x_min, 1)
+            ax.set_yticks([])
+            ax.set_title(f"k = {k}" + ("  ★ elegida (máxima silhouette)" if gana else ""), fontsize=10,
+                         color=TINTA, weight="bold" if gana else "normal", loc="left")
+            for lado in ("top", "right", "left"):
+                ax.spines[lado].set_visible(False)
+            ax.spines["bottom"].set_color(EJE)
+            ax.tick_params(colors=TENUE, labelsize=8)
+            ax.grid(axis="x", color=GRID, linewidth=0.6)
+            ax.set_axisbelow(True)
+            if gana:
+                ax.set_facecolor("#f1f6fd")
+        for ax in ejes.flat[len(ks):]:
+            ax.axis("off")
+        for ax in ejes[-1]:
+            ax.set_xlabel("Coeficiente de silueta", fontsize=9, color=TENUE)
+        fig.suptitle(f"Diagrama de silueta de K-Means · {v} · conjunto {conj} · {len(X)} imágenes\n"
+                     f"Se probó k = {k_rango[0]}–{k_rango[1]} y se eligió k = {k_gana} por la mayor silhouette "
+                     f"media ({mejor['silhouette']:.2f}). Etiqueta: cluster (n.º de imágenes); "
+                     "línea discontinua: silhouette media", fontsize=11, color=TINTA)
+        fig.tight_layout(rect=(0, 0, 1, 0.95))
+        ruta = carpeta / f"kmeans_silueta_{v}.png"
+        fig.savefig(ruta, dpi=110)
+        rutas.append(ruta)
+    return rutas
+
+
 def main(config="configs/default.yaml") -> None:
     cfg = cargar_config(config)
     cc, semilla = cfg["clustering"], cfg["semilla"]
@@ -332,6 +407,7 @@ def main(config="configs/default.yaml") -> None:
     figura_kdistancias(f, cc, semilla, salida / "dbscan_kdistancias.png")
     figura_externas(sel, salida / "comparacion_ari.png")
     figura_pca(f, sel, clusters, semilla, salida / "pca_clusters.png")
+    figura_silueta_kmeans(f, df, salida, semilla, k_rango=tuple(cc["kmeans_k"]))
     print(f"\nComparativa completa: {cfg['clusters'].with_name('comparativa_clustering.csv')}")
     print(f"Etiquetas elegidas: {cfg['clusters']}")
     print(f"Tablas y figuras en {salida}. Para verlas: uv run python -m ocupacion_estacionamientos.visor 5")

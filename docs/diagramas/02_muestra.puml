@@ -1,0 +1,48 @@
+@startuml 02_muestra
+!include _estilo.puml
+title Fase 2 - Orden, cámaras y muestra (ocupacion/data.py)
+
+start
+:Cargar configs/default.yaml;
+if (¿existe indice.parquet?) then (no)
+  #F8B4B4:FileNotFoundError\nlanzar antes la Fase 1;
+  stop
+endif
+:Leer el índice y deduplicar por instante\nprioridad test, luego valid, luego train;
+:leer_coco recorre train, valid y test;
+if (¿falta el JSON de algún split?) then (sí)
+  #FFD8A8:Se salta en silencio;
+endif
+if (¿no hay ningún JSON?) then (sí)
+  #F8B4B4:Tabla de espacios vacía\nKeyError al numerar los espacios;
+  stop
+endif
+#CFE3FF:Guardar espacios.parquet\n711 856 cajas anotadas;
+:Resumir etiquetas por imagen\nn_ocup_gt, n_total_gt y ocup_gt;
+:Asignar la cámara según el número de espacios\n28, 40 o 100 en el config;
+if (¿el número de espacios corresponde a una cámara?) then (no)
+  if (¿la fecha cae en el rango de alguna cámara?) then (sí)
+    #FFD8A8:Hereda esa cámara;
+  else (no)
+    #FFD8A8:Queda como ?;
+  endif
+endif
+if (¿hay imágenes con cámara ?) then (sí)
+  #FFD8A8:Solo se imprime un aviso\nesas imágenes siguen hacia la muestra;
+endif
+:Excluir las imágenes con 0 espacios anotados\nlas que no aparecen en el JSON no se excluyen;
+:Muestrear n=1 500 de forma proporcional por cámara\nsemilla 42;
+#CFE3FF:Guardar muestra.parquet\n434 cam_28, 513 cam_40, 553 cam_100;
+#CFE3FF:Guardar resultados/fase2/camaras.png;
+#FFF3B0:¿Cada cámara quedó bien asignada?;
+if (¿asignación correcta?) then (no)
+  #FFF3B0:Editar el mapa camaras en default.yaml\ny relanzar la Fase 2;
+  detach
+endif
+note right
+  cam_100 sigue en la muestra.
+  Se quita más adelante, al cargarla en las fases 3 a 5.
+end note
+:Siguiente: Fase 3;
+stop
+@enduml

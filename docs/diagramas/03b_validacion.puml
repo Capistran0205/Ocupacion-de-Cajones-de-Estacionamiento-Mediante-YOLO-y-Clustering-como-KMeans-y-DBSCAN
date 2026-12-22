@@ -1,0 +1,37 @@
+@startuml 03b_validacion
+!include _estilo.puml
+title Fase 3b - Filtrar por cajas de espacios y validar (estacionamiento/evaluacion.py)
+
+start
+:Cargar la muestra sin las cámaras excluidas;
+:Quedarse con las imágenes que ya pasaron por YOLO\nimprimir cuántas son;
+if (¿la Fase 3a quedó incompleta?) then (sí)
+  #FFD8A8:Se evalúa solo lo procesado\nno se avisa que el resultado es parcial;
+endif
+if (¿no hay detecciones o espacios.parquet?) then (sí)
+  #F8B4B4:Error al leer los archivos previos\nlanzar antes las fases 2 y 3a;
+  stop
+endif
+:Cargar detecciones y mapa de espacios;
+if (¿hay imágenes sin espacios anotados?) then (sí)
+  #FFD8A8:Aviso y se excluyen de la validación;
+endif
+:emparejar: asignar cada detección al espacio\ncuya caja contiene su centro;
+if (¿el centro cae en varias cajas?) then (sí)
+  :Gana la de centro más cercano;
+endif
+if (¿el centro cae fuera de todos los espacios?) then (sí)
+  #FFD8A8:La detección se descarta\ncalles, autos fuera del estacionamiento;
+endif
+:Espacio con al menos una detección = ocupado\nespacio sin detecciones = vacío;
+:Comparar contra ocupado_gt\nMAE, sesgo, r, exactitud, precisión, recall y F1\npor cámara y TOTAL;
+#CFE3FF:validacion.csv\nespacios_pred.parquet sin consumidor aguas abajo\nfiltro.png con una imagen por cámara;
+#FFF3B0:¿El detector es suficiente\npara construir lo siguiente?;
+if (¿suficiente?) then (sí)
+  :Siguiente: Fase 4;
+  stop
+else (no)
+  #FFF3B0:Volver a la Fase 3.0 o 3a con otra configuración\ncambiar yolo: y la carpeta detecciones en default.yaml;
+  detach
+endif
+@enduml

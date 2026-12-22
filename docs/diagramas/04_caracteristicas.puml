@@ -1,0 +1,39 @@
+@startuml 04_caracteristicas
+!include _estilo.puml
+title Fase 4 - Características por imagen (estacionamiento/caracteristicas.py)
+
+start
+:Cargar la muestra sin las cámaras excluidas;
+if (¿hay imágenes que no pasaron por YOLO?) then (sí)
+  #FFD8A8:Aviso: se excluyen y la fase continúa\nel resultado queda parcial;
+endif
+if (¿existen espacios.parquet y las detecciones?) then (no)
+  #F8B4B4:Error al leer los archivos previos;
+  stop
+endif
+:asignar_vista: firma de cajas redondeadas por imagen;
+if (¿una cámara tiene más de una firma de cajas?) then (sí)
+  :Se divide en vistas _v1, _v2 por fecha\ncaso real: cam_28;
+else (no)
+  :La vista conserva el nombre de la cámara;
+endif
+:emparejar detecciones con los espacios\nse descartan las que caen fuera;
+:Contar por imagen\nn_ocup, n_espacios y ocup_rel;
+if (¿la imagen no tiene espacios ocupados?) then (sí)
+  #FFD8A8:conf_media y area_media quedan en 0\nlas 16 celdas de la rejilla quedan en 0;
+else (no)
+  :Confianza media, área media\ny fracción de ocupados por celda 4 por 4;
+endif
+:Hora y día en forma cíclica\nseno y coseno;
+#CFE3FF:Guardar features.parquet\n24 características más identificación y referencias reales;
+:Imprimir resumen por vista\ny columnas constantes por vista;
+#CFE3FF:resultados/fase4/resumen.csv\nocupacion_rel.png, ocupacion_por_hora.png y rejilla_media.png;
+#FFF3B0:Revisar el histograma de ocup_rel\nsegún el plan: si todo queda pegado a 0 o a 1, revisar capacidad;
+if (¿la distribución es razonable?) then (sí)
+  :Siguiente: Fase 5;
+  stop
+else (no)
+  #FFF3B0:Volver a la Fase 3 si el problema es el detector\no a la Fase 2 si es la asignación de cámaras;
+  detach
+endif
+@enduml
